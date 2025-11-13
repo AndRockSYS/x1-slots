@@ -10,8 +10,8 @@ use crate::PLAYER;
 
 pub fn delegate_handler(ctx: Context<DelegateInput>) -> Result<()> {
     ctx.accounts.delegate_player(
-        &ctx.accounts.user,
-        &[PLAYER, &ctx.accounts.user.key().to_bytes().as_slice()],
+        &ctx.accounts.payer,
+        &[PLAYER, &ctx.accounts.payer.key().to_bytes().as_slice()],
         DelegateConfig::default(),
     )?;
     Ok(())
@@ -20,7 +20,7 @@ pub fn delegate_handler(ctx: Context<DelegateInput>) -> Result<()> {
 pub fn undelegate_handler(ctx: Context<Undelegate>) -> Result<()> {
     commit_and_undelegate_accounts(
         &ctx.accounts.payer,
-        vec![&ctx.accounts.user.to_account_info()],
+        vec![&ctx.accounts.player.to_account_info()],
         &ctx.accounts.magic_context,
         &ctx.accounts.magic_program,
     )?;
@@ -31,12 +31,12 @@ pub fn undelegate_handler(ctx: Context<Undelegate>) -> Result<()> {
 #[derive(Accounts)]
 pub struct DelegateInput<'info> {
     #[account(mut)]
-    pub user: Signer<'info>,
+    pub payer: Signer<'info>,
     /// CHECK PDA to delegate
     #[account(
         mut,
         del,
-        seeds = [PLAYER, user.key().to_bytes().as_slice()],
+        seeds = [PLAYER, payer.key().to_bytes().as_slice()],
         bump
     )]
     pub player: Account<'info, Player>,
@@ -52,5 +52,5 @@ pub struct Undelegate<'info> {
         seeds = [PLAYER, payer.key().to_bytes().as_slice()], 
         bump
     )]
-    pub user: Account<'info, Player>,
+    pub player: Account<'info, Player>,
 }

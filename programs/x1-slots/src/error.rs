@@ -6,4 +6,6 @@ pub enum GameError {
     LowBalance,
     #[msg("Not an owner")]
     NotAnOwner,
+    #[msg("Invalid bet decode")]
+    InvalidCallbackArgs,
 }

@@ -7,10 +7,7 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-x1-slots = "GRhzZsn53wCU9YaEm6j8V8r8uaCdcd95ywr49emnrxBc"
-
-[programs.localnet]
-x1-slots = "GRhzZsn53wCU9YaEm6j8V8r8uaCdcd95ywr49emnrxBc"
+x1-slots = "GyzwBDUrDKFd14W86CUaKystXx4cxiT78ai1txP3SUFJ"
 
 [registry]
 url = "https://api.apr.dev"
@@ -18,7 +15,6 @@ url = "https://api.apr.dev"
 [provider]
 cluster = "devnet"
 wallet = "~/.config/solana/id.json"
-program_keypair = "./program-keypair.json"
 
 [scripts]
 test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"

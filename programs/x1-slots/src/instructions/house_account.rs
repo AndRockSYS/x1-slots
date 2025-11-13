@@ -13,8 +13,8 @@ pub fn initialize_house_handler(ctx: Context<InitializeHouse>) -> Result<()> {
 pub fn withdraw_house_handler(ctx: Context<WithdrawHouse>, amount: u64) -> Result<()> {
     require_keys_eq!(ctx.accounts.house.owner, ctx.accounts.payer.key(), GameError::NotAnOwner);
 
-    **ctx.accounts.house.to_account_info().try_borrow_mut_lamports()? -= amount;
-    **ctx.accounts.payer.to_account_info().try_borrow_mut_lamports()? += amount;
+    ctx.accounts.house.sub_lamports(amount)?;
+    ctx.accounts.payer.add_lamports(amount)?;
 
     Ok(())
 }

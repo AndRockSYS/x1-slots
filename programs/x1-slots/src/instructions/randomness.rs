@@ -2,6 +2,7 @@ use anchor_lang::prelude::*;
 
 use ephemeral_vrf_sdk::anchor::vrf;
 use ephemeral_vrf_sdk::instructions::{create_request_randomness_ix, RequestRandomnessParams};
+use ephemeral_vrf_sdk::types::SerializableAccountMeta;
 
 use crate::instruction;
 
@@ -14,7 +15,6 @@ use crate::event::{RequestRandomnessEvent, SpinResultEvent};
 use crate::helpers::spin::{calculate_outcome, number_to_sign};
 
 use crate::{PLAYER, HOUSE, COMMISSION};
-use crate::ID;
 
 pub fn spin_delegate_handler(
     ctx: Context<SpinDelegate>, 
@@ -26,22 +26,22 @@ pub fn spin_delegate_handler(
     let ix = create_request_randomness_ix(RequestRandomnessParams {
         payer: ctx.accounts.payer.key(),
         oracle_queue: ctx.accounts.oracle_queue.key(),
-        callback_program_id: ID,
+        callback_program_id: *ctx.program_id,
         callback_discriminator: instruction::CallbackSpin::DISCRIMINATOR.to_vec(),
         caller_seed: [client_seed; 32],
-        accounts_metas: None,
+        accounts_metas: Some(vec![SerializableAccountMeta {
+            pubkey: ctx.accounts.player.key(),
+            is_signer: false,
+            is_writable: true,
+        }]),
+        callback_args: Option::Some(bet.to_le_bytes().to_vec()),
         ..Default::default()
     });
     ctx.accounts
         .invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
 
-    let player = &mut ctx.accounts.player;
-
-    player.balance -= bet;
-    player.last_bet = bet;
-
     emit!(RequestRandomnessEvent {
-        player: player.key(),
+        player: ctx.accounts.player.key(),
         seed: client_seed
     });
 
@@ -49,13 +49,24 @@ pub fn spin_delegate_handler(
 }
 
 pub fn callback_spin_handler(
-    ctx: Context<CallbackSpin>, 
+    ctx: Context<CallbackSpin>,
     mut randomness: [u8; 32]
 ) -> Result<()> {
     let mut results: [SpinSign; 5] = [SpinSign::Bar; 5];
+    let callback_args_data = &ctx.remaining_accounts[0].data.borrow();
+    require!(callback_args_data.len() >= 8, GameError::InvalidCallbackArgs);
+    let bet = u64::from_le_bytes(
+        callback_args_data[..8].try_into().map_err(|_| GameError::InvalidCallbackArgs)?
+    );
 
-    *&mut ctx.accounts.player.last_seed = randomness;
+    msg!("User bet {}", bet);
 
+    let player = &mut ctx.accounts.player;
+    let house = &mut ctx.accounts.house;
+
+    player.last_seed = randomness;
+    player.last_bet = bet;
+   
     for i in 0..5 {
         let rnd = ephemeral_vrf_sdk::rnd::random_u32(&randomness);
         let converted = (rnd % 10001) as u16;
@@ -67,21 +78,17 @@ pub fn callback_spin_handler(
         }
     }
 
-    let player = &mut ctx.accounts.player;
-    let house = &mut ctx.accounts.house;
-
     let commission = player.last_bet * COMMISSION / 10_000;
-    let user_bet = player.last_bet - commission;
-    let reward = calculate_outcome(user_bet, results);
+    let reward = calculate_outcome(player.last_bet - commission, results);
 
-    **player.to_account_info().try_borrow_mut_lamports()? -= commission;
-    **house.to_account_info().try_borrow_mut_lamports()? += commission;
-
-    **house.to_account_info().try_borrow_mut_lamports()? -= reward - user_bet;
-    **player.to_account_info().try_borrow_mut_lamports()? += reward - user_bet;
-
-    player.balance += reward - user_bet;
-    player.last_seed = randomness;
+    if reward > 0 {
+        house.sub_lamports(reward)?;
+        player.balance += reward;
+        player.add_lamports(reward)?;
+    } else {
+        player.sub_lamports(player.last_bet)?;
+        house.add_lamports(player.last_bet)?;
+    }
 
     emit!(SpinResultEvent {
         player: player.key(),
