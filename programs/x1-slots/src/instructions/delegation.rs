@@ -11,8 +11,12 @@ use crate::PLAYER;
 pub fn delegate_handler(ctx: Context<DelegateInput>) -> Result<()> {
     ctx.accounts.delegate_player(
         &ctx.accounts.payer,
-        &[PLAYER, &ctx.accounts.payer.key().to_bytes().as_slice()],
-        DelegateConfig::default(),
+        &[PLAYER, ctx.accounts.payer.key().as_ref()],
+        DelegateConfig { 
+            validator: ctx.remaining_accounts.first().map(|acc| acc.key()),
+            commit_frequency_ms: 30_000, 
+            ..Default::default()
+        }
     )?;
     Ok(())
 }

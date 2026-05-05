@@ -6,14 +6,17 @@ package_manager = "yarn"
 resolution = true
 skip-lint = false
 
+[programs.localnet]
+x1-slots = "CD1L59peE2fMAtAMfko2q9JVVXTqxvYvQf26cKvp1Qtv"
+
 [programs.devnet]
-x1-slots = "GyzwBDUrDKFd14W86CUaKystXx4cxiT78ai1txP3SUFJ"
+x1-slots = "CD1L59peE2fMAtAMfko2q9JVVXTqxvYvQf26cKvp1Qtv"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "devnet"
+cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]

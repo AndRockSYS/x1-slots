@@ -9,7 +9,7 @@ mod state;
 
 use instructions::*;
 
-declare_id!("GyzwBDUrDKFd14W86CUaKystXx4cxiT78ai1txP3SUFJ");
+declare_id!("CD1L59peE2fMAtAMfko2q9JVVXTqxvYvQf26cKvp1Qtv");
 
 pub const PLAYER: &[u8] = b"x1_slots_player";
 pub const HOUSE: &[u8] = b"x1_slots_house";

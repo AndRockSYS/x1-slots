@@ -9,18 +9,19 @@ describe("x1-slots", () => {
     const provider = anchor.AnchorProvider.env();
     anchor.setProvider(provider);
 
-    const program = anchor.workspace.X1Slots as Program<X1Slots>;
-
     const providerEphemeralRollup = new anchor.AnchorProvider(
         new anchor.web3.Connection(
-            process.env.PROVIDER_ENDPOINT || "https://devnet.magicblock.app/",
-            {
-                wsEndpoint:
-                    process.env.WS_ENDPOINT || "wss://devnet.magicblock.app/",
-            }
+        process.env.EPHEMERAL_PROVIDER_ENDPOINT ||
+            "https://devnet-as.magicblock.app/",
+        {
+            wsEndpoint:
+            process.env.EPHEMERAL_WS_ENDPOINT || "wss://devnet-as.magicblock.app/",
+        },
         ),
-        anchor.Wallet.local()
+        anchor.Wallet.local(),
     );
+
+    const program = anchor.workspace.X1Slots as Program<X1Slots>;
     const ephemeralProgram = new Program(program.idl, providerEphemeralRollup);
 
     const PLAYER = "x1_slots_player";
@@ -30,7 +31,7 @@ describe("x1-slots", () => {
     const payerPubkey = payerSigner.publicKey;
     const depositAmount = new anchor.BN(0.001 * 1_000_000_000);
 
-    it.skip("Initializes admin account", async () => {
+    it("Initializes admin account", async () => {
         await program.methods
             .initializeHouse()
             .accounts({ payer: payerPubkey })
@@ -46,7 +47,7 @@ describe("x1-slots", () => {
         assert(house.owner.equals(payerPubkey));
     });
 
-    it.skip("Initializes player. Deposits and withdraws", async () => {
+    it("Initializes player. Deposits and withdraws", async () => {
         await program.methods
             .initializePlayer()
             .accounts({ payer: payerPubkey })
@@ -77,8 +78,20 @@ describe("x1-slots", () => {
         assert(account.balance.eq(new anchor.BN(0)));
     });
 
-    it.skip("Deposits/Withdraws, when player account is delegated", async () => {
-        await program.methods.delegate().rpc({ commitment: "confirmed" });
+    it("Deposits/Withdraws, when player account is delegated", async () => {
+        const validatorKey = new web3.PublicKey("mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev");
+
+        await program.methods
+            .delegate()
+            .accounts({
+                payer: payerPubkey,
+            })
+            .remainingAccounts([
+                { pubkey: validatorKey, isSigner: false, isWritable: false }
+            ])
+            .rpc({ commitment: "confirmed" });
+
+        await new Promise((resolve) => setTimeout(resolve, 10_000));
 
         await ephemeralProgram.methods
             .deposit(depositAmount)
